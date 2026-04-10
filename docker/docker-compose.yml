@@ -1,0 +1,17 @@
+version: "3.8"
+services:
+  malinois:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    volumes:
+      - /Volumes/AIFlowDev/RobotFlowLabs/datasets:/data:ro
+    environment:
+      - ANIMA_BACKEND=cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

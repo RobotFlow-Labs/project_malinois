@@ -1,0 +1,41 @@
+[project]
+name = "anima_malinois"
+codename = "MALINOIS"
+wave = 10
+theme = "WARDOG"
+
+[paper]
+title = "Perception-to-Pursuit: Track-Centric Temporal Reasoning (P2P)"
+arxiv_id = "2601.19318"
+github = "None"
+
+[compute]
+backend = "auto"  # mlx | cuda | auto
+batch_size_mlx = 4
+batch_size_cuda = 16
+
+[yolo26]
+# MANDATORY: All YOLO-based detection uses YOLO26 (Ultralytics Jan 2026)
+model = "yolo26m.pt"
+finetuned = "yolo26m-uav.pt"
+imgsz = 640
+
+[training]
+epochs = 100
+lr = 0.001
+optimizer = "musgd"  # YOLO26 default
+model_impl = "heuristic"  # heuristic | torch
+window = 12
+horizon = 20
+d_model = 128
+nhead = 4
+layers = 4
+
+[pursuit]
+vmax_mps = 15.0
+amax_mps2 = 5.0
+pixel_to_meter = 0.10
+
+[paths]
+dataset_volume = "/Volumes/AIFlowDev/RobotFlowLabs/datasets/"
+papers = "/Volumes/AIFlowDev/RobotFlowLabs/papers/"
