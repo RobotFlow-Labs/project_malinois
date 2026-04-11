@@ -1,0 +1,83 @@
+name: project_malinois
+codename: MALINOIS
+wave: 10
+theme: WARDOG
+version: 0.3.0
+
+paper:
+  title: "Perception-to-Pursuit: Track-Centric Temporal Reasoning (P2P)"
+  arxiv: "2601.19318"
+  authors: ["Venkatakrishna Reddy Oruganti"]
+  year: 2026
+  venue: arXiv
+  repo: null
+
+status: build_complete
+tier: T1
+defense_score: 41
+
+description: >
+  End-to-end perception-to-pursuit pipeline for autonomous anti-UAV defense.
+  Detects drone targets, tracks kinematics over time using 8D motion tokens,
+  predicts short-horizon trajectories with a causal transformer, and computes
+  pursuit feasibility via the Intercept Success Rate (ISR) metric.
+
+capabilities:
+  - drone_detection
+  - trajectory_prediction
+  - pursuit_feasibility
+  - behavior_classification
+
+architecture:
+  model: "Causal Temporal Transformer"
+  input: "B x 12 x 8 motion tokens"
+  output:
+    - "drone_prob (B, 1)"
+    - "behavior_logits (B, 5)"
+    - "intent_score (B, 1)"
+    - "trajectory_xy (B, 20, 2)"
+  params: "~270K"
+  latency_target_ms: 3.1
+
+backends:
+  - cuda
+  - cpu
+  - mlx
+
+entry_points:
+  train: "scripts/train_p2p.py"
+  eval: "scripts/eval_p2p.py"
+  infer: "scripts/infer_p2p.py"
+  serve: "python -m anima_malinois.serve"
+
+docker:
+  cuda: "docker/Dockerfile.cuda"
+  mlx: "docker/Dockerfile.mlx"
+  compose: "docker/docker-compose.yaml"
+
+datasets:
+  primary: "anti_uav_rgbt"
+  secondary:
+    - "visdrone"
+    - "uavdt"
+    - "dronevehicle"
+    - "seadronessee"
+
+artifacts:
+  checkpoints: "/mnt/artifacts-datai/checkpoints/project_malinois"
+  logs: "/mnt/artifacts-datai/logs/project_malinois"
+  exports: "/mnt/artifacts-datai/exports/project_malinois"
+  tensorboard: "/mnt/artifacts-datai/tensorboard/project_malinois"
+
+huggingface:
+  repo: "ilessio-aiflowlab/project_malinois"
+  checkpoint_repo: "ilessio-aiflowlab/project_malinois-checkpoint"
+
+ros2:
+  topics:
+    - name: "/p2p/trajectory"
+      type: "geometry_msgs/PoseArray"
+    - name: "/p2p/feasibility"
+      type: "std_msgs/Float32"
+    - name: "/p2p/state"
+      type: "std_msgs/String"

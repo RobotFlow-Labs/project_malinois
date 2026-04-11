@@ -52,7 +52,7 @@ class Yolo26Detector:
         xyxy = boxes.xyxy.detach().cpu().numpy()
         confs = boxes.conf.detach().cpu().numpy()
         classes = boxes.cls.detach().cpu().numpy()
-        for b, c, k in zip(xyxy, confs, classes):
+        for b, c, k in zip(xyxy, confs, classes, strict=False):
             dets.append(
                 Detection(
                     xyxy=(float(b[0]), float(b[1]), float(b[2]), float(b[3])),

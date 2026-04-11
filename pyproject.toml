@@ -4,17 +4,22 @@ build-backend = "hatchling.build"
 
 [project]
 name = "anima-malinois"
-version = "0.2.0"
+version = "0.3.0"
 description = "ANIMA MALINOIS — Perception-to-Pursuit: Track-Centric Temporal Reasoning (P2P)"
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.0",
     "torchvision",
-    "ultralytics>=8.3",
+    "torchaudio",
     "numpy",
     "opencv-python-headless",
     "pydantic>=2.0",
     "pydantic-settings",
+    "safetensors",
+    "onnx",
+    "tensorboard",
+    "scipy",
+    "tqdm",
     "tomli; python_version < '3.11'",
 ]
 
@@ -23,4 +28,21 @@ anima-malinois = "anima_malinois.__main__:main"
 
 [project.optional-dependencies]
 mlx = ["mlx>=0.10", "mlx-nn"]
+ultralytics = ["ultralytics>=8.3"]
+serve = ["fastapi", "uvicorn[standard]"]
 dev = ["pytest", "ruff", "pre-commit"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/anima_malinois"]
+
+[tool.uv]
+extra-index-url = ["https://download.pytorch.org/whl/cu128"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "C4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

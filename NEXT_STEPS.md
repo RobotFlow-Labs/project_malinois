@@ -22,59 +22,79 @@ This project covers exactly ONE paper: Perception-to-Pursuit: Track-Centric Temp
 ## 3. Verification Summary
 - Paper read completely: DONE
 - Public code found: NO
-- Dataset links found: PARTIAL (Anti-UAV and VisDrone available, UAVDT endpoint unresolved in this environment)
+- Dataset links found: PARTIAL (Anti-UAV and VisDrone available, UAVDT endpoint unresolved)
 - Independent reproductions: NONE FOUND
 - Citations: 0 (OpenAlex, 2026-04-10)
 - CTO review needed: YES (see `papers/VERIFICATION.md`)
 
-## 4. Dataset Status (shared volume first)
-Checked path: `/Volumes/AIFlowDev/RobotFlowLabs/datasets/`
+## 4. Current Build Status
+> Last updated: 2026-04-11
+> MVP Readiness: 75%
 
-Found:
-- `/Volumes/AIFlowDev/RobotFlowLabs/datasets/repos/DepthPrior/datasets/visdrone` (tiny placeholder)
-- `/Volumes/AIFlowDev/RobotFlowLabs/datasets/wave10_staging/visdrone` (empty)
-- No confirmed local mirrors for UAVDT / Anti-UAV-RGBT / DroneVehicle / SeaDronesSee in current registry snapshot
+## Done
+- [x] Paper verification and PRD
+- [x] Full paper-exact temporal transformer (d=128, L=4, 4 heads, pre-norm, sinusoidal PE)
+- [x] 8D motion token extraction (x, y, vx, vy, ax, ay, s, sigma)
+- [x] Multi-task loss (Eq. 13-17: BCE + CE + MSE + SmoothL1)
+- [x] Dataset loaders: Anti-UAV-RGBT, VisDrone, UAVDT, Synthetic
+- [x] Sliding window extraction (W=12, H=20, step=5)
+- [x] Production training pipeline (AdamW, cosine LR, warmup, checkpointing, early stop, TensorBoard)
+- [x] Paper baselines (frame-based, tracking-only, naive velocity)
+- [x] Evaluation script with ADE/FDE/ISR metrics
+- [x] Export pipeline (pth → safetensors → ONNX → TensorRT FP16/FP32)
+- [x] Inference server (FastAPI: /health, /predict, /predict/boxes, /info)
+- [x] Docker setup (Dockerfile.cuda, Dockerfile.mlx, docker-compose.yaml)
+- [x] anima_module.yaml manifest
+- [x] 32 tests passing (config, model, dataset, loss, baselines, pipeline, tracker, training)
+- [x] YOLO26 detector wrapper
+- [x] Simple centroid tracker
+- [x] Heuristic fallback model
+- [x] Dual backend support (CUDA/CPU/MLX)
 
-Action:
-- Keep download script in dry-run-safe mode.
-- Acquire datasets only after explicit gate open.
+## TODO (Training Phase — deferred, GPUs busy with NIGHTHAWK)
+- [ ] Acquire Anti-UAV-RGBT dataset to /mnt/forge-data/datasets/
+- [ ] Run full training on Anti-UAV-RGBT (50 epochs, batch_size=128)
+- [ ] Evaluate trained model against baselines (target: ADE < 30, ISR > 0.5)
+- [ ] Export trained model to all formats (pth, safetensors, ONNX, TRT fp16, TRT fp32)
+- [ ] Push checkpoint to HF: ilessio-aiflowlab/project_malinois-checkpoint
+- [ ] Generate TRAINING_REPORT.md with curves and metrics
+- [ ] Run eval on VisDrone and UAVDT for cross-dataset validation
 
-## 5. Active Execution Backlog
-- [x] Read paper completely
-- [x] Check reference repo (none public)
-- [x] Verify reported metrics plausibility (flagged)
-- [x] Check for independent reproductions
-- [x] Identify required datasets
-- [x] Check shared dataset volume for existing data
-- [x] Update `scripts/download_data.sh` for gated acquisition flow
-- [x] Upgrade PRD to full implementation spec
-- [x] Implement Phase 1 code scaffold + synthetic tests
-- [x] Add YOLO26 detector wrapper + simple tracking interface
-- [x] Add script wrappers (`train_p2p.py`, `eval_p2p.py`, `infer_p2p.py`)
-- [x] Add backend parity check harness (initial deterministic path)
-- [ ] Implement Phase 2 benchmark reproduction on public datasets
-- [ ] Implement Phase 3 adaptation for internal 1.8M + hardware targets
-- [ ] Implement Phase 4 integration (ROS2 + Simulator + Docker)
+## TODO (Integration Phase)
+- [ ] ROS2 bridge node for /p2p/trajectory, /p2p/feasibility, /p2p/state topics
+- [ ] Docker health check with real model loading
+- [ ] Integration test with YOLO26 detector + tracker + P2P pipeline
 
-## 6. Current Build Status
-Completed in this session:
-1. Full PRD and verification docs.
-2. Initial executable P2P scaffold (motion tokens, temporal heads, pursuit metrics, CLI).
-3. Backend-aware runtime (`mlx|cuda|cpu`) with deterministic parity by default (`model_impl=heuristic`).
-4. Script wrappers for train/eval/infer and gated dataset acquisition.
-5. YOLO26 detector wrapper + simple centroid tracker interfaces.
-6. Unit tests for config/motion/pursuit/pipeline/tracker/train status.
-7. Validation run complete: `9 passed`.
+## Blocking
+- GPUs 0-7 busy with NIGHTHAWK mega dataset generation (ETA: mid next week)
+- Anti-UAV-RGBT dataset not yet staged on server
 
-Open blockers:
-1. Missing public repo from paper.
-2. Dataset availability gaps (UAVDT resolution and full mirrors).
-3. Torch training path unavailable on current Python 3.14 runtime (`torch_unsupported_python` guard active).
-4. Git worktree/remote not guaranteed in this folder.
+## Architecture Summary
+```
+Model: P2PNet (800K params)
+  Input: B x 12 x 8 motion tokens
+  Embed: Linear(8, 128) + sinusoidal PE
+  Encoder: 4x PreNorm TransformerLayer (d=128, 4 heads, FFN=512, GELU)
+  Heads: drone_prob (sigmoid), behavior (5-class), intent (sigmoid), trajectory (20x2)
+  Loss: L = 1.0*BCE + 1.0*CE + 0.5*MSE + 0.5*SmoothL1
+  Optimizer: AdamW(lr=1e-3, wd=1e-4), cosine LR, grad_clip=1.0
+```
 
-## 7. Session Log
+## Training Command (when GPUs free)
+```bash
+CUDA_VISIBLE_DEVICES=0 nohup .venv/bin/python scripts/train_p2p.py \
+  --dataset anti_uav \
+  --dataset-root /mnt/forge-data/datasets/anti_uav_rgbt \
+  --config configs/default.toml \
+  --gpu 0 \
+  > /mnt/artifacts-datai/logs/project_malinois/train_$(date +%Y%m%d_%H%M).log 2>&1 &
+disown
+```
+
+## Session Log
 | Date | Agent | What happened | Next |
 |------|-------|---------------|------|
 | 2026-04-10 | ANIMA Research Agent | Project scaffolded, mandatory docs created | Read paper, verify, clone repo |
 | 2026-04-10 | MALINOIS Autopilot | Paper verified with red flags, PRD upgraded, initial code scaffold + tests created | Run Phase-2 benchmarking once datasets are staged |
 | 2026-04-10 | MALINOIS Autopilot | Added detector/tracker, gated data script, train/eval/infer wrappers, and passing tests | Resolve git remote + run Phase-2 on real datasets |
+| 2026-04-11 | MALINOIS Autopilot | Full production build: paper-exact model, datasets, training pipeline, loss, baselines, export, Docker, serve, 32 tests | Train when GPUs free |

@@ -10,32 +10,50 @@ arxiv_id = "2601.19318"
 github = "None"
 
 [compute]
-backend = "auto"  # mlx | cuda | auto
+backend = "auto"  # mlx | cuda | cpu | auto
 batch_size_mlx = 4
-batch_size_cuda = 16
+batch_size_cuda = 128  # Paper: batch_size=128
 
 [yolo26]
-# MANDATORY: All YOLO-based detection uses YOLO26 (Ultralytics Jan 2026)
 model = "yolo26m.pt"
 finetuned = "yolo26m-uav.pt"
 imgsz = 640
 
 [training]
-epochs = 100
-lr = 0.001
-optimizer = "musgd"  # YOLO26 default
-model_impl = "heuristic"  # heuristic | torch
-window = 12
-horizon = 20
-d_model = 128
-nhead = 4
-layers = 4
+# Paper-exact hyperparameters (Section 4.1)
+epochs = 50
+lr = 1e-3
+weight_decay = 1e-4
+optimizer = "adamw"
+model_impl = "torch"  # heuristic | torch
+window = 12           # W=12 frame motion token window
+horizon = 20          # H=20 step prediction horizon
+d_model = 128         # Transformer hidden dim
+nhead = 4             # Attention heads
+num_layers = 4        # L=4 transformer layers
+num_behaviors = 5     # hover, loiter, approach, evade, pass-by
+grad_clip = 1.0       # Gradient clipping max_norm
+# Loss weights (Eq. 13)
+w_drone = 1.0
+w_behavior = 1.0
+w_intent = 0.5
+w_traj = 0.5
+# LR schedule
+warmup_fraction = 0.05
+min_lr = 1e-6
+# Early stopping
+patience = 10
+min_delta = 1e-4
+# Sliding window for data generation
+slide_step = 5        # Step size for sliding window over sequences
 
 [pursuit]
-vmax_mps = 15.0
-amax_mps2 = 5.0
+vmax_mps = 15.0       # Max interceptor velocity (m/s)
+amax_mps2 = 5.0       # Max interceptor acceleration (m/s^2)
 pixel_to_meter = 0.10
 
 [paths]
-dataset_volume = "/Volumes/AIFlowDev/RobotFlowLabs/datasets/"
-papers = "/Volumes/AIFlowDev/RobotFlowLabs/papers/"
+# GPU server paths (auto-detected, overridden by env vars)
+dataset_root = "/mnt/forge-data/datasets"
+model_root = "/mnt/forge-data/models"
+artifact_root = "/mnt/artifacts-datai"

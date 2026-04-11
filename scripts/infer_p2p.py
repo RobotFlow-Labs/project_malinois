@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -28,7 +28,8 @@ def main() -> int:
     parser.add_argument("--backend", default="auto", choices=["auto", "mlx", "cuda", "cpu"])
     parser.add_argument("--config", default="configs/default.toml")
     parser.add_argument("--track-csv", default=None, help="Optional CSV with columns x,y,w,h")
-    parser.add_argument("--track-len", type=int, default=24, help="Used when --track-csv is omitted")
+    parser.add_argument("--track-len", type=int, default=24,
+                        help="Used when --track-csv is omitted")
     args = parser.parse_args()
 
     cfg = load_config(args.config)

@@ -29,9 +29,10 @@ class PerceptionToPursuitPipeline:
             implementation=cfg.training.model_impl,
             d_model=cfg.training.d_model,
             nhead=cfg.training.nhead,
-            layers=cfg.training.layers,
+            num_layers=cfg.training.num_layers,
             window=cfg.training.window,
             horizon=cfg.training.horizon,
+            num_behaviors=cfg.training.num_behaviors,
         )
 
         self.device = None
